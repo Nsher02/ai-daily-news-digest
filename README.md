@@ -4,6 +4,19 @@ A daily AI news briefing that collects RSS stories, selects the most important d
 
 This public repository contains the working application, tests, implementation prompts, and design references. Production credentials are stored in GitHub Actions secrets; saved delivery state is encrypted before upload. This repository remains the production project—there is no separate public-copy deployment.
 
+## Sample digest
+
+A shortened, fictional three-story example rendered with the production email template. It contains only synthetic content and `example.com` links, with no personal inbox content, email addresses, or credentials. Email-client rendering may vary.
+
+[![Sample AI Daily News Digest showing the dark gradient header, fictional story summaries, and gray disclosure footer](docs/images/sample-digest.png)](docs/images/sample-digest.png)
+
+The [synthetic replay fixture](docs/sample-digest.json) can be rendered without credentials, network requests, AI calls, or email:
+
+```sh
+.venv/bin/python digest.py --replay docs/sample-digest.json \
+  --output /private/tmp/sample-digest.html
+```
+
 ## What the digest provides
 
 - **A focused briefing:** selects 10–15 stories when enough relevant, distinct candidates are available, grouped into sections with source links.

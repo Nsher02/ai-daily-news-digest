@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "date": "2026-11-28T07:50:00-06:00",
+  "heading": "AI Daily News Digest",
+  "settings": {
+    "min_stories": 10,
+    "max_stories": 15
+  },
+  "items": [
+    {
+      "source": "Example Lab",
+      "title": "Example Lab shares a compact open model",
+      "link": "https://example.com/compact-model",
+      "summary": "In this fictional example, Example Lab introduces a compact language model with downloadable weights and a documented evaluation process. The release focuses on running common writing and coding tasks on smaller machines, rather than reporting a single headline benchmark. Its accompanying guide describes memory requirements, test conditions, and limitations so developers can judge whether the model fits their application. Independent evaluation would still be needed to compare its performance with larger systems. The practical takeaway is to examine deployment cost, evidence quality, and task-specific results together before choosing a model.",
+      "snippet_chars": 1500,
+      "image": ""
+    },
+    {
+      "source": "Example Research Group",
+      "title": "A new evaluation suite measures reliability",
+      "link": "https://example.com/evaluation-suite",
+      "summary": "This fictional research announcement describes an evaluation suite for testing how consistently AI assistants follow instructions across repeated tasks. The proposed tests cover source attribution, uncertainty, and behavior when required information is missing. Results are reported by task category, with examples of failures alongside aggregate scores. That makes it easier to distinguish an improvement in one area from a broad claim about model quality. For teams building AI tools, the example illustrates why transparent test cases and repeatable measurements can be more useful than a ranking alone.",
+      "snippet_chars": 1500,
+      "image": ""
+    },
+    {
+      "source": "Example Developer Journal",
+      "title": "A practical guide to safer AI deployments",
+      "link": "https://example.com/deployment-guide",
+      "summary": "This fictional guide walks through a small AI application before it is connected to real users and production credentials. It emphasizes narrowly scoped permissions, explicit approval for consequential actions, and tests that exercise failure paths as well as successful requests. The example also separates service acceptance from the final outcome, such as whether a notification actually reached its recipient. None of these controls removes every risk, but they make the application easier to inspect and recover. The lesson is to pair useful automation with clear boundaries, observable behavior, and a maintained recovery plan.",
+      "snippet_chars": 1500,
+      "image": ""
+    }
+  ],
+  "digest": {
+    "tldr": "A compact open model, a closer look at AI reliability, and practical lessons for safer deployments.",
+    "note": "Illustrative sample: three fictional stories, rendered offline. No personal inbox content or live news.",
+    "sections": [
+      {
+        "name": "Top stories",
+        "stories": [
+          {
+            "ids": [
+              0
+            ],
+            "headline": "Example Lab shares a compact open model",
+            "summary": "In this fictional example, Example Lab introduces a compact language model with downloadable weights and a documented evaluation process. The release focuses on running common writing and coding tasks on smaller machines, rather than reporting a single headline benchmark. Its accompanying guide describes memory requirements, test conditions, and limitations so developers can judge whether the model fits their application. Independent evaluation would still be needed to compare its performance with larger systems. The practical takeaway is to examine deployment cost, evidence quality, and task-specific results together before choosing a model.",
+            "links": [
+              {
+                "source": "Example Lab",
+                "url": "https://example.com/compact-model"
+              }
+            ],
+            "url": "https://example.com/compact-model",
+            "image": "",
+            "article": null
+          },
+          {
+            "ids": [
+              1
+            ],
+            "headline": "A new evaluation suite measures reliability",
+            "summary": "This fictional research announcement describes an evaluation suite for testing how consistently AI assistants follow instructions across repeated tasks. The proposed tests cover source attribution, uncertainty, and behavior when required information is missing. Results are reported by task category, with examples of failures alongside aggregate scores. That makes it easier to distinguish an improvement in one area from a broad claim about model quality. For teams building AI tools, the example illustrates why transparent test cases and repeatable measurements can be more useful than a ranking alone.",
+            "links": [
+              {
+                "source": "Example Research Group",
+                "url": "https://example.com/evaluation-suite"
+              }
+            ],
+            "url": "https://example.com/evaluation-suite",
+            "image": "",
+            "article": null
+          }
+        ]
+      },
+      {
+        "name": "Research & practice",
+        "stories": [
+          {
+            "ids": [
+              2
+            ],
+            "headline": "A practical guide to safer AI deployments",
+            "summary": "This fictional guide walks through a small AI application before it is connected to real users and production credentials. It emphasizes narrowly scoped permissions, explicit approval for consequential actions, and tests that exercise failure paths as well as successful requests. The example also separates service acceptance from the final outcome, such as whether a notification actually reached its recipient. None of these controls removes every risk, but they make the application easier to inspect and recover. The lesson is to pair useful automation with clear boundaries, observable behavior, and a maintained recovery plan.",
+            "links": [
+              {
+                "source": "Example Developer Journal",
+                "url": "https://example.com/deployment-guide"
+              }
+            ],
+            "url": "https://example.com/deployment-guide",
+            "image": "",
+            "article": null
+          }
+        ]
+      }
+    ]
+  }
+}
