@@ -110,7 +110,7 @@ Use your own repository and accounts. Cloning this project does not copy its Git
 
 | Secret | Purpose |
 | --- | --- |
-| `LLM_API_KEY` | Gemini API access. |
+| `GEMINI_API_KEY` | Gemini API access (formerly `LLM_API_KEY`). |
 | `GROQ_API_KEY` | Optional Groq backup API access. |
 | `SMTP_HOST` | SMTP server; this installation uses `smtp.mail.me.com`. |
 | `SMTP_PORT` | STARTTLS port, normally `587`. |
@@ -119,6 +119,8 @@ Use your own repository and accounts. Cloning this project does not copy its Git
 | `EMAIL_TO` | Recipient inbox. |
 | `EMAIL_FROM` | Authorized sender address/alias; falls back to `SMTP_USER` when unset. |
 | `DIGEST_STATE_KEY` | Fernet artifact-encryption key. |
+
+When upgrading an existing installation, add `GEMINI_API_KEY` with the existing Gemini key before deploying this version. Rename the local `.env` entry if you use local runs. Keep `LLM_API_KEY` until older in-progress runs finish; it can then be removed. GitHub cannot display or rename saved secret values.
 
 Provider free tiers and limits can change. The implementation includes retries and pacing, but does not guarantee zero cost or unlimited quota for every account. Public repositories can also have scheduled workflows disabled after prolonged inactivity; check workflow status as part of maintenance.
 

@@ -355,7 +355,7 @@ class EditorialTests(unittest.TestCase):
         response.choices = [Mock(message=Mock(content='unused'))]
         for complete, expected_calls in [(True, 1), (False, 3)]:
             result = {'selection_complete': complete}
-            with patch.object(digest, 'OpenAI') as client, patch.dict('os.environ', {'LLM_API_KEY': 'offline-test'}), patch.object(digest.time, 'sleep'):
+            with patch.object(digest, 'OpenAI') as client, patch.dict('os.environ', {'GEMINI_API_KEY': 'offline-test'}), patch.object(digest.time, 'sleep'):
                 request = client.return_value.chat.completions.create
                 request.return_value = response
                 returned = digest.run_llm_chain('prompt', lambda _: result, settings, time.monotonic() + 600, 'test', count=lambda _: 1, want=10, final_try=False, accept_short=lambda d: d['selection_complete'])
@@ -380,7 +380,7 @@ class ModelFailoverTests(unittest.TestCase):
             clock[0] += kwargs['timeout']
             raise TimeoutError('simulated provider timeout')
 
-        with patch.object(digest, 'OpenAI') as client, patch.dict('os.environ', {'LLM_API_KEY': 'offline', 'LLM_MODEL': 'primary', 'LLM_LITE_MODEL': 'backup'}), patch.object(digest.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(digest.time, 'sleep', side_effect=sleep):
+        with patch.object(digest, 'OpenAI') as client, patch.dict('os.environ', {'GEMINI_API_KEY': 'offline', 'LLM_MODEL': 'primary', 'LLM_LITE_MODEL': 'backup'}), patch.object(digest.time, 'monotonic', side_effect=lambda: clock[0]), patch.object(digest.time, 'sleep', side_effect=sleep):
             client.return_value.chat.completions.create.side_effect = request
             if succeed_on:
                 self.assertEqual(digest.run_llm_chain('prompt', lambda x: x, settings, deadline, 'test'), 'ok')
@@ -416,7 +416,7 @@ class IntegrationTests(unittest.TestCase):
             {'tldr': 'Daily brief', 'excluded_ids': [], 'sections': [{'name': 'Top stories', 'stories': [{'ids': [0], 'headline': 'Launch', 'summary': 'Short summary'}]}]},
             {'tldr': 'Grounded brief', 'stories': [{'n': 1, 'headline': 'Grounded headline', 'summary': 'Expanded summary'}]},
         ]
-        with patch.object(digest, 'OpenAI') as client, patch.dict('os.environ', {'LLM_API_KEY': 'offline-test'}), patch.object(digest, 'fetch_article', return_value=('Article evidence. ' * 30, '')):
+        with patch.object(digest, 'OpenAI') as client, patch.dict('os.environ', {'GEMINI_API_KEY': 'offline-test'}), patch.object(digest, 'fetch_article', return_value=('Article evidence. ' * 30, '')):
             request = client.return_value.chat.completions.create
             request.side_effect = [Mock(choices=[Mock(message=Mock(content=json.dumps(reply)))]) for reply in replies]
             result = digest.summarize_worker(items, digest.load_config()['settings'], __import__('time').monotonic() + 600, lambda _: None)
@@ -596,7 +596,7 @@ class ReplayAndMetricsTests(unittest.TestCase):
         config = digest.load_config()
         config['secret'] = 'secret-sentinel'
         config['settings']['secret'] = 'secret-sentinel'
-        with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', {'LLM_API_KEY': 'secret-sentinel'}):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', {'GEMINI_API_KEY': 'secret-sentinel'}):
             path = Path(tmp) / 'snapshot.json'
             digest.save_replay(path, [], {'sections': []}, config, datetime.now(timezone.utc))
             self.assertNotIn('secret-sentinel', path.read_text())

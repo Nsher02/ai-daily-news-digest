@@ -29,14 +29,14 @@ jobs:
         if: ${{ !inputs.send_email }}
         run: python verify_groq.py
         env:
-          LLM_API_KEY: unused-for-forced-failover
+          GEMINI_API_KEY: unused-for-forced-failover
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_MODEL: ${{ vars.GROQ_MODEL }}
       - name: Verify Groq and send one test email
         if: ${{ inputs.send_email }}
         run: python verify_groq.py --send-email
         env:
-          LLM_API_KEY: unused-for-forced-failover
+          GEMINI_API_KEY: unused-for-forced-failover
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_MODEL: ${{ vars.GROQ_MODEL }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}

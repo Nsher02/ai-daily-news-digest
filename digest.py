@@ -674,7 +674,7 @@ def run_llm_chain(prompt, parse, settings, deadline, label, final_try=True, coun
     is kept as a fallback unless accept_short confirms a fully accounted selection.
     """
     timeout = settings["llm_timeout"]
-    client = OpenAI(api_key=os.environ["LLM_API_KEY"], base_url=LLM_BASE_URL, max_retries=0, timeout=timeout)
+    client = OpenAI(api_key=os.environ["GEMINI_API_KEY"], base_url=LLM_BASE_URL, max_retries=0, timeout=timeout)
     primary = os.environ.get("LLM_MODEL") or DEFAULT_LLM_MODEL
     lite = os.environ.get("LLM_LITE_MODEL") or DEFAULT_LLM_LITE_MODEL
 
