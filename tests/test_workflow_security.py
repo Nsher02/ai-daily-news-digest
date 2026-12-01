@@ -56,8 +56,10 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertEqual(exposed, {'Check send window', 'Restore digest state'})
         steps = {s.get('name'): s for s in job['steps']}
         self.assertNotIn('SMTP_PASSWORD', steps['Prepare digest'].get('env', {}))
+        self.assertEqual(steps['Prepare digest']['env']['GEMINI_API_KEY'], '${{ secrets.GEMINI_API_KEY }}')
+        self.assertNotIn('LLM_API_KEY', steps['Prepare digest']['env'])
         self.assertIn('SMTP_PASSWORD', steps['Send prepared digest']['env'])
-        self.assertNotIn('LLM_API_KEY', steps['Send prepared digest']['env'])
+        self.assertNotIn('GEMINI_API_KEY', steps['Send prepared digest']['env'])
         self.assertNotIn('GROQ_API_KEY', steps['Send prepared digest']['env'])
 
     def test_state_uploads_use_only_encrypted_files_and_key_is_scoped(self):
@@ -85,7 +87,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("github.ref == 'refs/heads/main'", maintenance['jobs']['migrate']['if'])
         self.assertIn('github.event.repository.private == true', maintenance['jobs']['migrate']['if'])
         text = json.dumps(maintenance)
-        self.assertNotRegex(text, r'SMTP_|EMAIL_TO|EMAIL_FROM|LLM_API_KEY|GROQ_API_KEY')
+        self.assertNotRegex(text, r'SMTP_|EMAIL_TO|EMAIL_FROM|GEMINI_API_KEY|GROQ_API_KEY')
         uploads = [s['with']['path'] for s in maintenance['jobs']['migrate']['steps'] if s.get('uses', '').startswith('actions/upload-artifact@')]
         self.assertEqual(set(uploads), {'.digest-artifacts/migration/state/state.enc', '.digest-artifacts/migration/backup/legacy-backup.enc'})
 

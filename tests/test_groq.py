@@ -16,7 +16,7 @@ class GroqBackupTests(unittest.TestCase):
         gemini, groq = Mock(), Mock()
         gemini.chat.completions.create.side_effect = TimeoutError('unavailable')
         groq.chat.completions.create.return_value = Mock(choices=[Mock(message=Mock(content='{"ok":true}'))])
-        with patch.dict(os.environ, {'LLM_API_KEY': 'gemini-test', 'GROQ_API_KEY': 'groq-test', 'GROQ_MODEL': 'openai/gpt-oss-120b'}, clear=True), patch.object(digest, 'OpenAI', side_effect=[gemini, groq]) as factory:
+        with patch.dict(os.environ, {'GEMINI_API_KEY': 'gemini-test', 'GROQ_API_KEY': 'groq-test', 'GROQ_MODEL': 'openai/gpt-oss-120b'}, clear=True), patch.object(digest, 'OpenAI', side_effect=[gemini, groq]) as factory:
             result = digest.run_llm_chain('long prompt', __import__('json').loads, digest.load_config()['settings'], time.monotonic()+600, 'test', groq_prompt='compact JSON prompt')
         self.assertTrue(result['ok'])
         self.assertEqual(gemini.chat.completions.create.call_count, 2)
@@ -31,13 +31,13 @@ class GroqBackupTests(unittest.TestCase):
         response = Mock(choices=[Mock(message=Mock(content='ok'))])
         gemini.chat.completions.create.side_effect = [TimeoutError(), TimeoutError(), response]
         groq.chat.completions.create.side_effect = TimeoutError()
-        with patch.dict(os.environ, {'LLM_API_KEY':'g', 'GROQ_API_KEY':'q'}, clear=True), patch.object(digest, 'OpenAI', side_effect=[gemini, groq]), patch.object(digest.time, 'sleep') as sleep:
+        with patch.dict(os.environ, {'GEMINI_API_KEY':'g', 'GROQ_API_KEY':'q'}, clear=True), patch.object(digest, 'OpenAI', side_effect=[gemini, groq]), patch.object(digest.time, 'sleep') as sleep:
             self.assertEqual(digest.run_llm_chain('prompt', str, digest.load_config()['settings'], time.monotonic()+600, 'test'), 'ok')
         self.assertEqual(groq.chat.completions.create.call_count, 2)
         self.assertEqual([c.args[0] for c in sleep.call_args_list], [65, 2])
 
     def test_successful_gemini_never_constructs_groq_client(self):
-        with patch.dict(os.environ, {'LLM_API_KEY':'g', 'GROQ_API_KEY':'q'}, clear=True), patch.object(digest, 'OpenAI') as factory:
+        with patch.dict(os.environ, {'GEMINI_API_KEY':'g', 'GROQ_API_KEY':'q'}, clear=True), patch.object(digest, 'OpenAI') as factory:
             factory.return_value.chat.completions.create.return_value = Mock(choices=[Mock(message=Mock(content='ok'))])
             digest.run_llm_chain('prompt', str, digest.load_config()['settings'], time.monotonic()+600, 'test')
             factory.assert_called_once()
