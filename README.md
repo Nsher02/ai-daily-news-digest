@@ -144,6 +144,8 @@ Never commit the real token. This is a live delivery trigger, not a harmless con
 
 The optional [`monitoring/`](monitoring/) Google Apps Script project runs hourly and checks the day's SMTP receipt at the first eligible execution after **10:20 Chicago time**. It can alert when no receipt exists or verification fails. It does not inspect your inbox, improve summaries, or resend the digest.
 
+Verification failures can record safe diagnostic categories and HTTP status codes in Apps Script's execution log without exposing credentials or raw responses. See [safe monitor diagnostics and update steps](monitoring/README.md#safe-verification-diagnostics). Repository changes must be copied into the live Apps Script project to take effect.
+
 The live project needs its own private Script properties and trigger; repository pushes do not deploy it. Follow [`monitoring/README.md`](monitoring/README.md). `inspectDigest` is a read-only diagnostic. `checkDigest` can send real alerts and should not be run manually during an offline verification. The separate degraded-quality notification helper remains disabled in the current configuration.
 
 ## Develop and test without sending email

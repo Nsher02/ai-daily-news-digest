@@ -65,3 +65,37 @@ The repository backup does not include live Google properties or triggers. Resto
 ## Offline verification
 
 From the repository root, run `node tests/test_google_apps_script.cjs` for mocked receipt, alert, deduplication, deadline, authorization failure, and failed-send checks. These checks never call GitHub or send email.
+
+## Safe verification diagnostics
+
+Verification failures emit a JSON entry in the Apps Script execution log with event
+`digest_monitor_verification_failed`. It contains a fixed category, the entry point
+(`inspectDigest` or `checkDigest`), a fixed endpoint label (`runs`, `jobs`, or
+`configuration`) when known, and an HTTP status when available. Tokens, email addresses,
+raw URLs, request headers, response bodies, upstream error messages, and stacks are
+not included in this diagnostic. Unexpected exceptions from the read-only check are
+replaced with a generic exception before Apps Script logs them.
+
+Categories distinguish missing configuration, HTTP 401 authentication failures,
+403 access denial (which can also indicate rate limits), 404 unavailable resources,
+429 rate limits, 5xx server failures, network exceptions, invalid JSON/response shapes,
+pagination exhaustion, and unexpected failures. These are clues, not definitive root
+causes; a 403 does not prove that permissions changed.
+
+To update an existing standalone monitor:
+
+1. Copy the complete current [google_apps_script.gs](google_apps_script.gs) into the existing
+   **Code.gs**, replacing its contents. Do not add a duplicate script.
+2. Save. Keep the manifest, Script properties, and existing hourly `checkDigest` trigger unchanged.
+   No web deployment or new permissions are needed.
+3. Select **inspectDigest** and run it once. This sends no email and does not update daily
+   state. Success logs the existing `smtp_accepted` or `missing_digest` result.
+4. After a future warning, open **Executions**, select that `checkDigest` execution,
+   and look for the JSON diagnostic. Running `inspectDigest` later checks the current
+   situation; it cannot recover the reason for an earlier failure.
+5. Share only the safe diagnostic entry when troubleshooting. Keep Script properties private.
+   Do not run `checkDigest` manually or reset `LAST_CHECK_DATE` to test diagnostics.
+
+This change does not add retries or change alert text, alert frequency, daily state,
+receipt matching, deadline, or digest delivery. Existing failures cannot be diagnosed
+retroactively. All tests use mocked GitHub and mail services; no real emails are sent.
