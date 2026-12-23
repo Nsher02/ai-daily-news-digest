@@ -1,9 +1,9 @@
 feedparser==6.0.14
-openai==3.57.0
+openai==3.74.1
 python-dotenv==1.2.4
-PyYAML==6.0.4
+PyYAML==6.0.5
 requests==2.34.2
-trafilatura==2.3.1
+trafilatura==2.4.0
 
 tiktoken==0.14.0
 
