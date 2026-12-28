@@ -99,3 +99,18 @@ To update an existing standalone monitor:
 This change does not add retries or change alert text, alert frequency, daily state,
 receipt matching, deadline, or digest delivery. Existing failures cannot be diagnosed
 retroactively. All tests use mocked GitHub and mail services; no real emails are sent.
+
+## Weekday-only delivery
+
+The digest is delivered Monday–Friday in America/Chicago. The hourly trigger stays
+unchanged, but `checkDigest` returns immediately on Saturday and Sunday without
+contacting GitHub, sending an alert, or changing daily state. Read-only `inspectDigest`
+returns `non_delivery_day` on weekends. Weekday deadlines and alert deduplication
+are unchanged. Monday's digest collects weekend news with an extended lookback.
+
+**Update the live monitor after installing this version:** replace all of the existing
+Code.gs with [google_apps_script.gs](google_apps_script.gs), save, and keep the existing
+manifest, Script properties, and hourly trigger. Run only `inspectDigest` to verify.
+Do not create a new trigger, deploy a web app, or clear daily state. Repository merges
+do not update your live Apps Script automatically; an older installed version would
+still report missing digests on weekends.

@@ -61,16 +61,18 @@ AI summaries can contain mistakes. Paywalls, unavailable feeds, provider outages
 
 ## Daily schedule and duplicate protection
 
-The intended delivery time is **7:50 AM America/Chicago**:
+The intended delivery time is **7:50 AM America/Chicago, Monday–Friday**. No digest is prepared or sent on Saturday or Sunday, including manual GitHub dispatches.
+
+Monday uses a **74-hour** collection window to include Saturday and Sunday news still available in the source feeds. Tuesday–Friday keep the **26-hour** window. Feed caps, story selection, story count, AI instructions, and provider budgets are unchanged; this is a weekend roundup, not an exhaustive archive of every article. Accepted-story history is retained for **96 hours** so Friday stories remain suppressed on Monday.
 
 | Component | Role |
 | --- | --- |
-| cron-job.org | Primary daily trigger: dispatches `daily-digest.yml` with `trigger=external-schedule`. |
-| GitHub schedule | Backup UTC firings using `53 12,13,14 * * *` and `23 12,13,14 * * *`. |
-| `send_window.py` | Accepts scheduled runs only between 07:45 and 10:00 Chicago time and checks existing `SMTP accepted: YYYY-MM-DD` receipts. |
+| cron-job.org | Primary trigger (weekend dispatches safely skip): dispatches `daily-digest.yml` with `trigger=external-schedule`. |
+| GitHub schedule | Backup UTC firings using `53 12,13,14 * * 1-5` and `23 12,13,14 * * 1-5`. |
+| `send_window.py` | Accepts scheduled runs only Monday–Friday between 07:45 and 10:00 Chicago time and checks existing `SMTP accepted: YYYY-MM-DD` receipts. |
 | Workflow concurrency | Serializes delivery runs within this repository. |
 
-A plain manual dispatch bypasses the scheduled window. Manual runs started before 07:45 do not block the normal morning edition. Do not trigger manual delivery just to check configuration.
+A plain manual dispatch bypasses the time window on weekdays; it still skips weekends. Manual runs started before 07:45 do not block the normal morning edition. Do not trigger manual delivery just to check configuration.
 
 Before SMTP submission, the workflow reserves the prepared edition and uploads encrypted state. Subsequent recovery checks distinguish accepted, rejected, and ambiguous attempts. Ambiguous submissions stop for review instead of automatically risking a duplicate. These measures reduce duplicate sends; they do not provide an exactly-once guarantee across SMTP and GitHub outages.
 
@@ -142,7 +144,7 @@ Never commit the real token. This is a live delivery trigger, not a harmless con
 
 ### Independent missing-digest monitor
 
-The optional [`monitoring/`](monitoring/) Google Apps Script project runs hourly and checks the day's SMTP receipt at the first eligible execution after **10:20 Chicago time**. It can alert when no receipt exists or verification fails. It does not inspect your inbox, improve summaries, or resend the digest.
+The optional [`monitoring/`](monitoring/) Google Apps Script project runs hourly and checks the day's SMTP receipt at the first eligible execution after **10:20 Chicago time on weekdays**. It can alert on weekdays when no receipt exists or verification fails. On weekends it makes no GitHub requests and sends no alerts. It does not inspect your inbox, improve summaries, or resend the digest.
 
 Verification failures can record safe diagnostic categories and HTTP status codes in Apps Script's execution log without exposing credentials or raw responses. See [safe monitor diagnostics and update steps](monitoring/README.md#safe-verification-diagnostics). Repository changes must be copied into the live Apps Script project to take effect.
 

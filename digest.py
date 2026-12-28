@@ -32,6 +32,7 @@ from dotenv import load_dotenv
 import openai
 from openai import OpenAI
 from groq_summary import GroqBudget, request_groq, summarize_batches
+from send_window import is_delivery_day
 
 CONFIG_PATH = Path(__file__).parent / "config.yaml"
 LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
@@ -252,9 +253,18 @@ def fetch_feed(feed, settings, cutoff):
     return items[: feed["max_items"]]
 
 
+def news_cutoff(settings, now=None):
+    """Use the longer Monday collection window in the configured local timezone."""
+    now = now or datetime.now(timezone.utc)
+    hours = settings["lookback_hours"]
+    if now.astimezone(ZoneInfo(settings["timezone"])).weekday() == 0:
+        hours = max(hours, settings.get("monday_lookback_hours", 74))
+    return now.astimezone(timezone.utc) - timedelta(hours=hours)
+
+
 def fetch_all(config):
     settings = config["settings"]
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=settings["lookback_hours"])
+    cutoff = news_cutoff(settings)
     results = {}
     for feed in config["feeds"]:
         try:
@@ -1597,6 +1607,9 @@ def main():
         settings["prepared_edition_path"] = args.prepared_path
     now = datetime.now(ZoneInfo(settings["timezone"]))
     digest_date = now.date().isoformat()
+    if not is_delivery_day(now) and not args.dry_run:
+        log.info("weekend delivery is disabled; nothing prepared or sent")
+        return
     record_outcome("failed", digest_date)
     stats = {"outcome": "failed", "feeds_total": len(config["feeds"]), "selected": 0,
              "articles": 0, "llm_attempts": 0, "quality": "none", "deadline_hit": False}
