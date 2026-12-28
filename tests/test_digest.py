@@ -11,12 +11,18 @@ import digest
 import send_window
 
 
+def run_digest_main():
+    # These scenarios test delivery outcomes independently of the wall-clock weekday.
+    with patch.object(digest, 'is_delivery_day', return_value=True):
+        digest.main()
+
+
 class DeliveryTests(unittest.TestCase):
     def test_empty_feeds_are_not_sent(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / 'output'
             with patch.dict('os.environ', {'GITHUB_OUTPUT': str(output)}), patch('sys.argv', ['digest.py']), patch.object(digest, 'load_dotenv'), patch.object(digest, 'fetch_all', return_value={}), patch.object(digest, 'send_email') as send:
-                digest.main()
+                run_digest_main()
             self.assertIn('outcome=no_items', output.read_text())
             self.assertNotIn('outcome=sent', output.read_text())
             send.assert_not_called()
@@ -29,9 +35,9 @@ class DeliveryTests(unittest.TestCase):
                 with patch.dict('os.environ', {'GITHUB_OUTPUT': str(output)}), patch('sys.argv', ['digest.py'] + (['--dry-run'] if dry else [])), patch.object(digest, 'load_dotenv'), patch.object(digest, 'fetch_all', return_value={'Source': [item]}), patch.object(digest, 'summarize', return_value=digest.fallback_digest([item])), patch.object(digest, 'send_email', side_effect=RuntimeError('SMTP failed') if fails else None) as send, patch.object(Path, 'write_text'), patch('builtins.print'):
                     if fails:
                         with self.assertRaises(SystemExit):
-                            digest.main()
+                            run_digest_main()
                     else:
-                        digest.main()
+                        run_digest_main()
                 outcomes = [line for line in output.read_text().splitlines() if line.startswith('outcome=')]
                 self.assertEqual(outcomes[-1], 'outcome=' + expected)
                 self.assertEqual(send.call_count, 0 if dry else 1)
@@ -124,10 +130,10 @@ class SendWindowTests(unittest.TestCase):
             ('2026-12-15T13:53', True),   # CST 7:53
             ('2026-12-15T12:53', False),  # CST 6:53
             ('2026-12-15T14:23', True),   # CST 8:23
-            ('2026-03-08T12:53', True),   # spring-forward day, CDT 7:53
-            ('2026-03-08T13:53', True),   # spring-forward day, CDT 8:53
+            ('2026-03-08T12:53', False),   # spring-forward day, CDT 7:53
+            ('2026-03-08T13:53', False),   # spring-forward day, CDT 8:53
             ('2026-11-01T12:53', False),  # fall-back day, CST 6:53
-            ('2026-11-01T13:53', True),   # fall-back day, CST 7:53
+            ('2026-11-01T13:53', False),   # fall-back day, CST 7:53
             ('2026-03-07T12:53', False),  # day before spring-forward, CST 6:53
         ]
         for stamp, expected in cases:
@@ -137,7 +143,7 @@ class SendWindowTests(unittest.TestCase):
     def test_every_morning_has_a_753_firing(self):
         workflow = yaml.load(Path('.github/workflows/daily-digest.yml').read_text(), Loader=yaml.BaseLoader)
         crons = [entry['cron'] for entry in workflow['on']['schedule']]
-        self.assertIn('53 12,13,14 * * *', crons)
+        self.assertIn('53 12,13,14 * * 1-5', crons)
         self.assertNotIn('timezone', str(workflow['on']['schedule']))
         for day in ['2026-01-15', '2026-03-08', '2026-07-15', '2026-11-01']:
             local = [utc(f'{day}T{h}:53').astimezone(send_window.TZ).strftime('%H:%M') for h in (12, 13, 14)]
@@ -175,13 +181,14 @@ class SendWindowTests(unittest.TestCase):
             with self.subTest(stamp=stamp):
                 self.assertFalse(send_window.decide(utc(stamp), [])[0])
 
-    def test_manual_run_always_sends(self):
+    def test_weekday_manual_run_bypasses_time_window(self):
         self.assertFalse(send_window.is_scheduled('workflow_dispatch', 'manual'))
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / 'output'
             output.touch()
             # No GitHub API access and outside the window: a manual run must still send.
-            with patch.dict('os.environ', {'GITHUB_OUTPUT': str(output), 'EVENT_NAME': 'workflow_dispatch', 'TRIGGER': 'manual'}), patch.object(send_window, 'recent_runs') as runs, patch('builtins.print'):
+            with patch.dict('os.environ', {'GITHUB_OUTPUT': str(output), 'EVENT_NAME': 'workflow_dispatch', 'TRIGGER': 'manual'}), patch.object(send_window, 'datetime') as clock, patch.object(send_window, 'recent_runs') as runs, patch('builtins.print'):
+                clock.now.return_value = utc('2026-12-15T22:00')
                 send_window.main()
             self.assertIn('skip=false', output.read_text())
             runs.assert_not_called()
@@ -433,10 +440,10 @@ class IntegrationTests(unittest.TestCase):
     def test_guard_filters_failed_markers_and_fails_on_api_errors(self):
         import json
         import subprocess
-        now = utc('2026-10-31T13:23')  # 8:23 CDT
-        runs = {'workflow_runs': [{'id': 5, 'event': 'schedule', 'run_started_at': '2026-10-31T12:53:00Z', 'created_at': '2026-10-31T12:53:00Z'}]}
+        now = utc('2026-10-30T13:23')  # 8:23 CDT
+        runs = {'workflow_runs': [{'id': 5, 'event': 'schedule', 'run_started_at': '2026-10-30T12:53:00Z', 'created_at': '2026-10-30T12:53:00Z'}]}
         for conclusion, api_fail, skip in [('success', False, True), ('failure', False, False), ('skipped', False, False), ('success', True, None)]:
-            jobs = {'jobs': [{'steps': [{'name': 'SMTP accepted: 2026-10-31', 'conclusion': conclusion}]}]}
+            jobs = {'jobs': [{'steps': [{'name': 'SMTP accepted: 2026-10-30', 'conclusion': conclusion}]}]}
             def gh(cmd, **kwargs):
                 if api_fail:
                     raise subprocess.CalledProcessError(1, cmd)
@@ -585,7 +592,7 @@ class ReplayAndMetricsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / 'preview.html'
             with patch('sys.argv', ['digest.py', '--replay', 'tests/fixtures/replay.json', '--output', str(output)]), patch.object(digest, 'load_dotenv', side_effect=AssertionError('credentials loaded')), patch.object(digest, 'fetch_all', side_effect=AssertionError('network')), patch.object(digest, 'OpenAI', side_effect=AssertionError('LLM')), patch.object(digest, 'send_email', side_effect=AssertionError('email')), patch.object(digest, 'record_outcome', side_effect=AssertionError('delivery output')):
-                digest.main()
+                run_digest_main()
             rendered = output.read_text()
             self.assertIn('Example Lab releases 8B model', rendered)
             self.assertIn('Its weights are available to download.', rendered)
@@ -606,7 +613,7 @@ class ReplayAndMetricsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             summary = Path(tmp) / 'summary'
             with patch.dict('os.environ', {'GITHUB_STEP_SUMMARY': str(summary)}), patch('sys.argv', ['digest.py']), patch.object(digest, 'load_dotenv'), patch.object(digest, 'fetch_all', return_value={}):
-                digest.main()
+                run_digest_main()
             text = summary.read_text()
             self.assertIn('Feeds succeeded: 0', text)
             self.assertIn('Send outcome: no_items', text)
@@ -620,7 +627,7 @@ class ReplayAndMetricsTests(unittest.TestCase):
             summary = Path(tmp) / 'summary'
             with patch.dict('os.environ', {'GITHUB_STEP_SUMMARY': str(summary)}), patch('sys.argv', ['digest.py']), patch.object(digest, 'load_dotenv'), patch.object(digest, 'fetch_all', return_value={'Feed': [item]}), patch.object(digest, 'summarize', return_value=result), patch.object(digest, 'send_email', side_effect=RuntimeError('SMTP unavailable')):
                 with self.assertRaises(SystemExit):
-                    digest.main()
+                    run_digest_main()
             text = summary.read_text()
             self.assertIn('Send outcome: failed', text)
             self.assertIn('LLM attempts: 3', text)

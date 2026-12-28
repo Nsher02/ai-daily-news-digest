@@ -77,8 +77,16 @@ function githubPages_(path, field, token) {
   throw monitorFailure_('pagination_limit', endpoint);
 }
 
+/** Use the Chicago calendar date, independent of the script project timezone. */
+function isDeliveryDay_(now) {
+  const day = Utilities.formatDate(now, DIGEST_TIMEZONE, 'yyyy-MM-dd');
+  const weekday = new Date(day + 'T12:00:00Z').getUTCDay();
+  return weekday !== 0 && weekday !== 6;
+}
+
 function inspectDigest_(now, token) {
   const today = Utilities.formatDate(now, DIGEST_TIMEZONE, 'yyyy-MM-dd');
+  if (!isDeliveryDay_(now)) return { date: today, status: 'non_delivery_day' };
   const since = new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString();
   const runs = githubPages_(
     '/actions/workflows/' + DIGEST_WORKFLOW + '/runs?branch=main&created=' + encodeURIComponent('>=' + since),
@@ -119,6 +127,7 @@ function inspectDigest() {
 function checkDigest() {
   const now = new Date();
   const today = Utilities.formatDate(now, DIGEST_TIMEZONE, 'yyyy-MM-dd');
+  if (!isDeliveryDay_(now)) return;
   if (Utilities.formatDate(now, DIGEST_TIMEZONE, 'HH:mm') < '10:20') return;
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;

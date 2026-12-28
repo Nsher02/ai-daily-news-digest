@@ -2,19 +2,19 @@ name: "AI Daily News Digest"
 run-name: "AI Daily News Digest (${{ github.event_name == 'schedule' && 'github-cron' || inputs.trigger }})"
 
 on:
-  # Main schedule: cron-job.org dispatches with trigger=external-schedule at 7:50 AM Chicago.
+  # Main schedule: cron-job.org dispatches with trigger=external-schedule at 7:50 AM Chicago; weekend dispatches are skipped.
   workflow_dispatch:
     inputs:
       trigger:
-        description: "manual always sends; external-schedule obeys the send window"
+        description: "weekdays only; manual bypasses the time window"
         type: choice
         options: [manual, external-schedule]
         default: manual
   # Backup: GitHub's cron is unreliable. Plain UTC (no `timezone:`); 12-14 UTC covers
   # 7:53 AM Chicago in both CST (UTC-6) and CDT (UTC-5). The window check drops extras.
   schedule:
-    - cron: "53 12,13,14 * * *"
-    - cron: "23 12,13,14 * * *"
+    - cron: "53 12,13,14 * * 1-5"
+    - cron: "23 12,13,14 * * 1-5"
 
 permissions:
   actions: read
@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
 
       # Scheduled runs (external or GitHub cron) send once, the first time one lands
-      # between 7:45 and 10:00 AM Chicago. Plain manual runs always send.
+      # between 7:45 and 10:00 AM Chicago. Manual runs bypass the time window on weekdays.
       - name: Check send window
         id: guard
         env:

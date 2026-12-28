@@ -36,7 +36,7 @@ class PreparedWorkflowTests(unittest.TestCase):
                     'GITHUB_OUTPUT': str(self.root / 'output')}
 
     def run_main(self, *args):
-        with patch('sys.argv', ['digest.py', *args]), patch.object(digest, 'load_dotenv'), patch.object(digest, 'load_config', return_value=copy.deepcopy(self.config)):
+        with patch('sys.argv', ['digest.py', *args]), patch.object(digest, 'is_delivery_day', return_value=True), patch.object(digest, 'load_dotenv'), patch.object(digest, 'load_config', return_value=copy.deepcopy(self.config)):
             digest.main()
 
     def prepare(self):

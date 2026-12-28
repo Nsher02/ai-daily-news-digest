@@ -3,7 +3,7 @@
 Scheduled runs come from cron-job.org (workflow_dispatch with trigger=external-schedule)
 and from GitHub's own cron as a backup, which runs in UTC and can start late or not at
 all. This check lets through only the first scheduled run inside the local send window.
-Plain manual runs always send.
+Plain manual runs bypass the time window on weekdays. Weekend delivery is disabled.
 """
 
 import hashlib
@@ -39,10 +39,17 @@ def counts_as_sent(run, today):
     return not (run["event"] == "workflow_dispatch" and started.date() == today and started.time() < WINDOW_START)
 
 
+def is_delivery_day(now):
+    """Delivery uses the Chicago weekday, regardless of the runner timezone."""
+    return now.astimezone(TZ).weekday() < 5
+
+
 def decide(now, runs):
     """Return (send, reason) for a scheduled run at `now` given today's earlier runs."""
     local = now.astimezone(TZ)
     stamp = local.strftime("%H:%M %Z")
+    if not is_delivery_day(now):
+        return False, "weekend delivery is disabled (America/Chicago)"
     if not WINDOW_START <= local.time() < WINDOW_END:
         return False, f"{stamp} is outside the 07:45-10:00 Chicago send window"
     sent = [run for run in runs if counts_as_sent(run, local.date())]
@@ -110,6 +117,8 @@ def missing_digest_alert(now, runs, today=None, threshold=None):
     """Return an actionable missing-digest alert or None when the digest is present or still in-flight."""
     now = now.astimezone(TZ)
     today = today or now.date()
+    if today.weekday() >= 5:
+        return None
     if now.time() < WINDOW_END:
         return None
     sent = [run for run in runs if counts_as_sent(run, today)]
@@ -159,10 +168,12 @@ def evaluate_monitor(now, runs=None, quality_history=None, threshold=2):
 
 
 def main():
-    if not is_scheduled(os.environ.get("EVENT_NAME", ""), os.environ.get("TRIGGER") or "manual"):
-        send, reason = True, "manual run, always sends"
+    now = datetime.now(timezone.utc)
+    if not is_delivery_day(now):
+        send, reason = decide(now, [])
+    elif not is_scheduled(os.environ.get("EVENT_NAME", ""), os.environ.get("TRIGGER") or "manual"):
+        send, reason = True, "weekday manual run, time window bypassed"
     else:
-        now = datetime.now(timezone.utc)
         send, reason = decide(now, recent_runs(os.environ["GITHUB_REPOSITORY"], now, os.environ.get("GITHUB_RUN_ID", "")))
     print(("Sending: " if send else "Skipping: ") + reason)
     with open(os.environ["GITHUB_OUTPUT"], "a") as handle:

@@ -1,6 +1,7 @@
 settings:
   lookback_hours: 26
-  story_history_hours: 72
+  monday_lookback_hours: 74  # includes Saturday/Sunday and the gap after Friday
+  story_history_hours: 96  # retain Friday receipts through the Monday roundup
   story_history_max_entries: 500
   timezone: America/Chicago
   request_timeout: 20
