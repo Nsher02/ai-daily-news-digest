@@ -4,7 +4,7 @@ This monitor uses your Google account to check the private GitHub repository ind
 
 ## Remove the former reader and keep the monitor
 
-**Keep this monitor if you want an independent missing-digest alert.** It checks GitHub outside GitHub Actions and can report a missing SMTP-acceptance receipt or failed verification even when the digest workflow never starts. It does not read your inbox, prove inbox delivery, improve AI summaries, or resend a digest. Its own Google execution and alert-email delivery can also fail. On a healthy day it is quiet; the first eligible hourly run after 10:20 AM America/Chicago checks that day's receipt and records the result.
+**Keep this monitor if you want an independent missing-digest alert.** It checks GitHub outside GitHub Actions and can report a missing SMTP-acceptance receipt or failed verification even when the digest workflow never starts. It does not read your inbox, prove inbox delivery, improve AI summaries, or resend a digest. Its own Google execution and alert-email delivery can also fail. On a healthy day it is quiet; the first eligible weekday hourly run after 10:20 AM America/Chicago checks that day's receipt and records the result.
 
 The reader and Safari test code have been removed from the repository. Historical prompts and design images remain. **Repository changes do not remove live Google deployments.** To remove all web hosting while keeping the existing hourly monitor:
 
@@ -37,9 +37,9 @@ Open **Triggers**, edit the existing **checkDigest** trigger, set **Failure noti
 2. Replace the default Code.gs contents with the complete contents of **google_apps_script.gs** in this folder and save. Apply **appsscript.json** using the manifest steps above before authorization.
 3. On GitHub, open your personal **Settings > Developer settings > Personal access tokens > Fine-grained tokens**. Generate a token restricted to **Nsher02/ai-daily-news-digest** with **Actions: Read-only**. Set an expiration and a reminder to renew it. Keep the token private.
 4. In Apps Script, open **Project Settings > Script properties**. Add **GITHUB_TOKEN** with the token value and **ALERT_EMAIL** with your regular iCloud inbox. Keep the Apps Script project private because project editors can access its properties.
-5. Select **inspectDigest** in the editor's function dropdown and click **Run**. Authorize GitHub HTTP requests. Check the execution log for `smtp_accepted` or `missing_digest`. This function sends no email and changes no monitoring state. A successful result only confirms the workflow's SMTP receipt.
+5. Select **inspectDigest** in the editor's function dropdown and click **Run**. Authorize GitHub HTTP requests. Check the execution log for `smtp_accepted`, `missing_digest`, or `non_delivery_day` (weekends). This function sends no email and changes no monitoring state. A successful result only confirms the workflow's SMTP receipt.
 6. Open **Triggers** (clock icon), select **Add Trigger**, choose **checkDigest**, **Time-driven**, **Hour timer**, then **Every hour**. Authorize sending email from your Google account when prompted. Set trigger failure notifications to immediate so script execution errors are reported by Google.
-7. The first eligible execution each day after **10:20 AM America/Chicago** checks the receipt. With an hourly trigger, the check normally occurs at the first hourly execution after that cutoff, with possible Google scheduling delays. A missing receipt or unavailable GitHub API generates one alert to ALERT_EMAIL. A healthy day is quiet. The script records the daily result in LAST_CHECK_DATE and LAST_CHECK_STATUS. It attempts again if sending the alert fails.
+7. The first eligible execution each weekday after **10:20 AM America/Chicago** checks the receipt. With an hourly trigger, the check normally occurs at the first hourly execution after that cutoff, with possible Google scheduling delays. A missing receipt or unavailable GitHub API generates one alert to ALERT_EMAIL. A healthy day is quiet. The script records the daily result in LAST_CHECK_DATE and LAST_CHECK_STATUS. It attempts again if sending the alert fails.
 
 Installing the trigger activates real future alert emails. Do not run checkDigest manually after the cutoff unless you intend to allow a real alert. No additional deployment, web app, purchased domain, SMTP configuration, or cron-job.org job is required.
 
@@ -55,7 +55,7 @@ Installing the trigger activates real future alert emails. Do not run checkDiges
 
 ## Monthly maintenance
 
-- In **Project Settings > Script properties**, check that **LAST_CHECK_DATE** is today after the Chicago deadline and **LAST_CHECK_STATUS** is `smtp_accepted`. A stale date needs investigation even if no alert arrived. Never share or screenshot the token value.
+- In **Project Settings > Script properties**, on weekdays, check that **LAST_CHECK_DATE** is today after the Chicago deadline and **LAST_CHECK_STATUS** is `smtp_accepted`. A stale date needs investigation even if no alert arrived. Never share or screenshot the token value.
 - Check **Executions** for failures and confirm the existing trigger still runs every hour with immediate failure notifications.
 - Put a reminder in your existing calendar before the GitHub token expiration. Renew with the same single-repository **Actions: Read-only** access, update **GITHUB_TOKEN**, and run **inspectDigest**. Revoke the replaced token after successful verification. No test email is necessary.
 - Keep the project private. Only script code, this guide, and the permissions manifest belong in the repository; tokens and recipient values stay in Script properties.
