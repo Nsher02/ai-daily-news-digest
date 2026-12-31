@@ -2,8 +2,11 @@
 const $ = id => document.getElementById(id);
 const el = (tag, value, cls) => {const node = document.createElement(tag); if (value) node.textContent = value; if (cls) node.className = cls; return node;};
 const storageKey = `ai-daily:saved:${location.pathname}`;
-let saved = new Map(), editions = [], active = null, onlySaved = false, installPrompt;
+let saved = new Map(), editions = [], active = null, selectedTab = 'today', installPrompt;
 try {saved = new Map(JSON.parse(localStorage.getItem(storageKey) || '[]'));} catch (_) { /* Storage can be unavailable. */ }
+const tabStorageKey = `ai-daily:tab:${location.pathname}`;
+try {const tab = sessionStorage.getItem(tabStorageKey); if (['today', 'editions', 'saved'].includes(tab)) selectedTab = tab;} catch (_) { /* Navigation still works without storage. */ }
+function selectTab(tab){selectedTab = tab;try {sessionStorage.setItem(tabStorageKey, tab);} catch (_) { /* Keep selection for this page. */ }}
 function remember(){try {localStorage.setItem(storageKey, JSON.stringify([...saved].slice(-100)));} catch (_) { $('status').textContent = 'Device storage is unavailable; bookmarks last for this session.'; } $('saved-count').textContent = saved.size;}
 function sourceUrl(raw){try {const url = new URL(raw); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : null;} catch (_) {return null;}}
 function card(story, key, featured){
@@ -17,8 +20,8 @@ function card(story, key, featured){
 }
 function render(){
   $('stories').replaceChildren(); $('brief').replaceChildren(); $('topics').replaceChildren();
-  for (const id of ['today', 'saved-nav']) {if ((id === 'saved-nav') === onlySaved) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');} $('saved-toggle').setAttribute('aria-pressed', String(onlySaved)); remember();
-  if (onlySaved) {const group = el('section', '', 'category'), grid = el('div', '', 'grid');group.append(el('h2', 'Your saved stories'));for (const [key, story] of saved) grid.append(card(story, key, false));group.append(grid);if (!saved.size) group.append(el('p', 'Save a story to keep it here on this device.'));$('stories').append(group);return;}
+  for (const [id, tab] of [['today', 'today'], ['editions-nav', 'editions'], ['saved-nav', 'saved']]) {if (tab === selectedTab) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');} $('saved-toggle').setAttribute('aria-pressed', String(selectedTab === 'saved')); remember();
+  if (selectedTab === 'saved') {const group = el('section', '', 'category'), grid = el('div', '', 'grid');group.append(el('h2', 'Your saved stories'));for (const [key, story] of saved) grid.append(card(story, key, false));group.append(grid);if (!saved.size) group.append(el('p', 'Save a story to keep it here on this device.'));$('stories').append(group);return;}
   if (!active) {$('stories').append(el('p', 'Your first briefing is on its way. Check back after the next weekday edition.'));return;}
   $('edition-date').textContent = new Intl.DateTimeFormat('en-US', {month:'long', day:'numeric', timeZone:'America/Chicago'}).format(new Date(`${active.date}T12:00:00-06:00`));
   if (active.tldr) $('brief').append(el('h2', 'The big picture'), el('p', active.tldr));
@@ -33,8 +36,8 @@ async function load(){
     render();
   } catch (_) {$('status').textContent = 'The briefing could not refresh. Check your connection and try again.';if(!active)render();} finally {$('refresh').disabled = false;}
 }
-$('refresh').onclick = load;$('editions').onchange = () => {active = editions.find(e => e.date === $('editions').value);onlySaved = false;render();};
-$('saved-toggle').onclick = () => {onlySaved = !onlySaved;render();};$('saved-nav').onclick = () => {onlySaved = true;render();window.scrollTo({top:0,behavior:'smooth'});};$('editions-nav').onclick = () => {onlySaved = false;render();$('editions').focus();};$('today').onclick = () => {onlySaved = false;active = editions[0] || null;if(active)$('editions').value = active.date;render();};
+$('refresh').onclick = load;$('editions').onchange = () => {active = editions.find(e => e.date === $('editions').value);selectTab('editions');render();};
+$('saved-toggle').onclick = () => {selectTab(selectedTab === 'saved' ? 'today' : 'saved');render();};$('saved-nav').onclick = () => {selectTab('saved');render();window.scrollTo({top:0,behavior:'smooth'});};$('editions-nav').onclick = () => {selectTab('editions');render();$('editions').focus();};$('today').onclick = () => {selectTab('today');active = editions[0] || null;if(active)$('editions').value = active.date;render();};
 window.addEventListener('online', load);window.addEventListener('offline', () => {$('status').textContent = 'Offline · showing downloaded stories.';});
 window.addEventListener('beforeinstallprompt', event => {event.preventDefault();installPrompt = event;$('install').hidden = false;});$('install').onclick = async () => {if(installPrompt)await installPrompt.prompt();$('install').hidden = true;installPrompt = null;};
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
