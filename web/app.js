@@ -16,12 +16,13 @@ function card(story, key, featured){
   button.onclick = () => {if (saved.has(key)) saved.delete(key); else saved.set(key, story); remember(); render();}; node.append(links, button); return node;
 }
 function render(){
-  $('stories').replaceChildren(); $('brief').replaceChildren(); $('saved-toggle').setAttribute('aria-pressed', String(onlySaved)); remember();
+  $('stories').replaceChildren(); $('brief').replaceChildren(); $('topics').replaceChildren();
+  for (const id of ['today', 'saved-nav']) {if ((id === 'saved-nav') === onlySaved) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');} $('saved-toggle').setAttribute('aria-pressed', String(onlySaved)); remember();
   if (onlySaved) {const group = el('section', '', 'category'), grid = el('div', '', 'grid');group.append(el('h2', 'Your saved stories'));for (const [key, story] of saved) grid.append(card(story, key, false));group.append(grid);if (!saved.size) group.append(el('p', 'Save a story to keep it here on this device.'));$('stories').append(group);return;}
   if (!active) {$('stories').append(el('p', 'Your first briefing is on its way. Check back after the next weekday edition.'));return;}
-  $('edition-date').textContent = new Intl.DateTimeFormat('en-US', {dateStyle:'full', timeZone:'America/Chicago'}).format(new Date(`${active.date}T12:00:00-06:00`));
+  $('edition-date').textContent = new Intl.DateTimeFormat('en-US', {month:'long', day:'numeric', timeZone:'America/Chicago'}).format(new Date(`${active.date}T12:00:00-06:00`));
   if (active.tldr) $('brief').append(el('h2', 'The big picture'), el('p', active.tldr));
-  let index = 0;for (const section of active.sections || []) {const group = el('section', '', 'category'), grid = el('div', '', 'grid');group.append(el('h2', section.name));for (const story of section.stories || []) {const key = `${active.date}:${index++}:${story.headline}`;grid.append(card(story, key, index === 1));}group.append(grid);$('stories').append(group);}
+  let index = 0;for (const section of active.sections || []) {const group = el('section', '', 'category'), grid = el('div', '', 'grid');group.id = `topic-${index}`;const topic = el('a', section.name);topic.href = `#${group.id}`;$('topics').append(topic);group.append(el('h2', section.name));for (const story of section.stories || []) {const key = `${active.date}:${index++}:${story.headline}`;grid.append(card(story, key, index === 1));}group.append(grid);$('stories').append(group);}
 }
 async function load(){
   $('refresh').disabled = true;
@@ -33,7 +34,7 @@ async function load(){
   } catch (_) {$('status').textContent = 'The briefing could not refresh. Check your connection and try again.';if(!active)render();} finally {$('refresh').disabled = false;}
 }
 $('refresh').onclick = load;$('editions').onchange = () => {active = editions.find(e => e.date === $('editions').value);onlySaved = false;render();};
-$('saved-toggle').onclick = $('saved-nav').onclick = () => {onlySaved = !onlySaved;render();};$('today').onclick = () => {onlySaved = false;active = editions[0] || null;if(active)$('editions').value = active.date;render();};
+$('saved-toggle').onclick = () => {onlySaved = !onlySaved;render();};$('saved-nav').onclick = () => {onlySaved = true;render();window.scrollTo({top:0,behavior:'smooth'});};$('editions-nav').onclick = () => {onlySaved = false;render();$('editions').focus();};$('today').onclick = () => {onlySaved = false;active = editions[0] || null;if(active)$('editions').value = active.date;render();};
 window.addEventListener('online', load);window.addEventListener('offline', () => {$('status').textContent = 'Offline · showing downloaded stories.';});
 window.addEventListener('beforeinstallprompt', event => {event.preventDefault();installPrompt = event;$('install').hidden = false;});$('install').onclick = async () => {if(installPrompt)await installPrompt.prompt();$('install').hidden = true;installPrompt = null;};
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

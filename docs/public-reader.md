@@ -73,3 +73,10 @@ model quotas. Gemini with Groq fallback is retained. Another hosted model normal
 its own provider account/API key, and quality should be compared on the same news fixtures
 before changing the production chain. A different free endpoint is not a guarantee of
 higher quality or availability. No provider was changed for this feature.
+
+## Reader appearance
+
+The reader uses a black canvas, bold system typography, rounded charcoal story cards,
+scrollable edition-topic pills, and a floating translucent Today/Editions/Saved bar.
+Topic pills jump to actual sections. Saved stays device-local. Publisher photos and
+Apple logos are not copied into the app; full summaries and source links remain visible.
