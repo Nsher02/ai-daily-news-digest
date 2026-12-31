@@ -1,0 +1,40 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, value, cls) => {const node = document.createElement(tag); if (value) node.textContent = value; if (cls) node.className = cls; return node;};
+const storageKey = `ai-daily:saved:${location.pathname}`;
+let saved = new Map(), editions = [], active = null, onlySaved = false, installPrompt;
+try {saved = new Map(JSON.parse(localStorage.getItem(storageKey) || '[]'));} catch (_) { /* Storage can be unavailable. */ }
+function remember(){try {localStorage.setItem(storageKey, JSON.stringify([...saved].slice(-100)));} catch (_) { $('status').textContent = 'Device storage is unavailable; bookmarks last for this session.'; } $('saved-count').textContent = saved.size;}
+function sourceUrl(raw){try {const url = new URL(raw); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : null;} catch (_) {return null;}}
+function card(story, key, featured){
+  const node = el('article', '', `story${featured ? ' featured' : ''}`);
+  node.append(el('div', story.links?.[0]?.source || 'AI briefing', 'source'), el('h3', story.headline));
+  for (const paragraph of String(story.summary || '').split(/\n+/).filter(Boolean)) node.append(el('p', paragraph));
+  const links = el('div', '', 'links');
+  for (const link of story.links || []) {const url = sourceUrl(link.url); if (!url) continue; const a = el('a', `${link.source || 'Source'} ↗`); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; links.append(a);}
+  const button = el('button', saved.has(key) ? 'Saved ✓' : 'Save story', 'bookmark'); button.type = 'button'; button.setAttribute('aria-pressed', String(saved.has(key)));
+  button.onclick = () => {if (saved.has(key)) saved.delete(key); else saved.set(key, story); remember(); render();}; node.append(links, button); return node;
+}
+function render(){
+  $('stories').replaceChildren(); $('brief').replaceChildren(); $('saved-toggle').setAttribute('aria-pressed', String(onlySaved)); remember();
+  if (onlySaved) {const group = el('section', '', 'category'), grid = el('div', '', 'grid');group.append(el('h2', 'Your saved stories'));for (const [key, story] of saved) grid.append(card(story, key, false));group.append(grid);if (!saved.size) group.append(el('p', 'Save a story to keep it here on this device.'));$('stories').append(group);return;}
+  if (!active) {$('stories').append(el('p', 'Your first briefing is on its way. Check back after the next weekday edition.'));return;}
+  $('edition-date').textContent = new Intl.DateTimeFormat('en-US', {dateStyle:'full', timeZone:'America/Chicago'}).format(new Date(`${active.date}T12:00:00-06:00`));
+  if (active.tldr) $('brief').append(el('h2', 'The big picture'), el('p', active.tldr));
+  let index = 0;for (const section of active.sections || []) {const group = el('section', '', 'category'), grid = el('div', '', 'grid');group.append(el('h2', section.name));for (const story of section.stories || []) {const key = `${active.date}:${index++}:${story.headline}`;grid.append(card(story, key, index === 1));}group.append(grid);$('stories').append(group);}
+}
+async function load(){
+  $('refresh').disabled = true;
+  try {const response = await fetch('./data/editions.json', {cache:'no-cache'});if (!response.ok) throw Error();const data = await response.json();if (data.version !== 1 || !Array.isArray(data.editions)) throw Error();editions = data.editions;active = editions.find(e => e.date === active?.date) || editions[0] || null;
+    $('editions').replaceChildren();for (const edition of editions) {const option = el('option', `${edition.date}${edition.sample ? ' · Sample' : ''}`);option.value = edition.date;$('editions').append(option);}if (!editions.length) $('editions').append(el('option', 'Awaiting first edition'));if(active)$('editions').value = active.date;
+    const today = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Chicago', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+    $('status').textContent = !navigator.onLine ? 'Offline · showing a cached edition.' : active?.sample ? 'Sample edition · fictional stories for preview.' : active && active.date !== today ? `Latest available: ${active.date}. New editions arrive on weekdays.` : active ? `Updated ${active.date}${active.quality === 'raw_headlines' ? ' · AI summaries unavailable; source headlines shown.' : ''}` : 'Updates arrive Monday–Friday.';
+    render();
+  } catch (_) {$('status').textContent = 'The briefing could not refresh. Check your connection and try again.';if(!active)render();} finally {$('refresh').disabled = false;}
+}
+$('refresh').onclick = load;$('editions').onchange = () => {active = editions.find(e => e.date === $('editions').value);onlySaved = false;render();};
+$('saved-toggle').onclick = $('saved-nav').onclick = () => {onlySaved = !onlySaved;render();};$('today').onclick = () => {onlySaved = false;active = editions[0] || null;if(active)$('editions').value = active.date;render();};
+window.addEventListener('online', load);window.addEventListener('offline', () => {$('status').textContent = 'Offline · showing downloaded stories.';});
+window.addEventListener('beforeinstallprompt', event => {event.preventDefault();installPrompt = event;$('install').hidden = false;});$('install').onclick = async () => {if(installPrompt)await installPrompt.prompt();$('install').hidden = true;installPrompt = null;};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+load();

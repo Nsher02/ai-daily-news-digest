@@ -39,9 +39,13 @@ class WorkflowSecurityTests(unittest.TestCase):
                     self.assertIsInstance(permissions, dict)
                     for permission, level in permissions.items():
                         if level == 'write':
-                            self.assertEqual(filename, 'codeql.yml')
-                            self.assertIs(scope, workflow['jobs']['analyze'])
-                            self.assertEqual(permission, 'security-events')
+                            if filename == 'pages.yml':
+                                self.assertIs(scope, workflow['jobs']['deploy'])
+                                self.assertIn(permission, ('pages', 'id-token'))
+                            else:
+                                self.assertEqual(filename, 'codeql.yml')
+                                self.assertIs(scope, workflow['jobs']['analyze'])
+                                self.assertEqual(permission, 'security-events')
                         else:
                             self.assertIn(level, ('read', 'none'))
             self.assertIn('permissions', workflow)

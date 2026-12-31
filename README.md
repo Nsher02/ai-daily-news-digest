@@ -187,4 +187,8 @@ To render the supplied synthetic fixture without loading credentials, fetching f
 | `design/` | Preserved email design references. |
 | `docs/` | Encryption, access, and historical audit documentation. |
 
-There is no hosted reader or RSS output service in the current project. Email remains the delivery channel. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the change-and-review process.
+A public installable reader is available through GitHub Pages; email remains active during the transition. See [the public reader guide](docs/public-reader.md) for installation, publication boundaries, and the later email cutover. No RSS output service is provided. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the change-and-review process.
+
+## Public phone app
+
+The [public reader](https://nsher02.github.io/ai-daily-news-digest/) can be installed from Safari using Share → Add to Home Screen. It offers daily editions, source links, device-local bookmarks, and offline reading after a successful online visit. No sign-in or new account is needed. Public data is explicitly separated from encrypted delivery state. See [setup and transition details](docs/public-reader.md).

@@ -233,3 +233,7 @@ __marimo__/
 
 # Encrypted artifact staging; the key never belongs in this checkout
 .digest-artifacts/
+
+# Public reader build and Pages packaging
+.public-site/
+.pages-artifact/
