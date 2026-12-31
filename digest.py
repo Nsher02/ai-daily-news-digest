@@ -33,6 +33,7 @@ import openai
 from openai import OpenAI
 from groq_summary import GroqBudget, request_groq, summarize_batches
 from send_window import is_delivery_day
+from public_reader import public_edition
 
 CONFIG_PATH = Path(__file__).parent / "config.yaml"
 LLM_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
@@ -1685,7 +1686,8 @@ def main():
             log.info("dry run: saved %s (subject: %s)", out, subject)
         else:
             delivery = build_delivery_metadata(digest_date, subject, email_config, mode=delivery_mode)
-            delivery.update(text_body=text_body, html_body=html_body, quality=digest.get("quality", "pass_1"),
+            delivery.update(public_edition=public_edition(digest, digest_date, subject, digest.get("quality", "unknown")),
+                            text_body=text_body, html_body=html_body, quality=digest.get("quality", "pass_1"),
                             stats=dict(stats), story_records=accepted_story_history_for(digest, digest_date))
             if args.prepare_only and os.environ.get("GITHUB_RUN_ID"):
                 delivery["delivery_status"] = "sending"
