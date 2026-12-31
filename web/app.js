@@ -29,7 +29,7 @@ function render(){
 }
 async function load(){
   $('refresh').disabled = true;
-  try {const response = await fetch('./data/editions.json', {cache:'no-cache'});if (!response.ok) throw Error();const data = await response.json();if (data.version !== 1 || !Array.isArray(data.editions)) throw Error();editions = data.editions;active = editions.find(e => e.date === active?.date) || editions[0] || null;
+  try {const response = await fetch('./data/editions.json', {cache:'no-cache'});if (!response.ok) throw Error();const data = await response.json();if (data.version !== 1 || !Array.isArray(data.editions)) throw Error();editions = data.editions;active = (selectedTab === 'today' ? editions[0] : editions.find(e => e.date === active?.date) || editions[0]) || null;
     $('editions').replaceChildren();for (const edition of editions) {const option = el('option', `${edition.date}${edition.sample ? ' · Sample' : ''}`);option.value = edition.date;$('editions').append(option);}if (!editions.length) $('editions').append(el('option', 'Awaiting first edition'));if(active)$('editions').value = active.date;
     const today = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Chicago', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
     $('status').textContent = !navigator.onLine ? 'Offline · showing a cached edition.' : active?.sample ? 'Sample edition · fictional stories for preview.' : active && active.date !== today ? `Latest available: ${active.date}. New editions arrive on weekdays.` : active ? `Updated ${active.date}${active.quality === 'raw_headlines' ? ' · AI summaries unavailable; source headlines shown.' : ''}` : 'Updates arrive Monday–Friday.';

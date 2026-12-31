@@ -87,6 +87,23 @@ class EncryptionTests(KeyCase):
             with self.assertRaises(ValueError):restore_state.restore(tmp,REPO,'main')
             self.assertEqual(target.read_bytes(),b'original')
 
+    def test_restore_uses_upload_time_not_numeric_artifact_id(self):
+        origin = {'path': restore_state.DELIVERY_WORKFLOW, 'event': 'schedule', 'head_branch': 'main',
+                  'repository': {'full_name': REPO}, 'head_repository': {'full_name': REPO}}
+        for prepared_time, final_time in [('2026-12-31T13:54:36Z', '2026-12-31T13:54:39Z'),
+                                          ('2026-12-31T13:54:39Z', '2026-12-31T13:54:39Z')]:
+            prepared = {'id': 200, 'name': 'digest-state-encrypted-prepared-10-1', 'expired': False,
+                        'created_at': prepared_time, 'workflow_run': {'id': 10, 'head_branch': 'main'}}
+            final = dict(prepared, id=100, name='digest-state-encrypted-final-10-1', created_at=final_time)
+            with self.subTest(final_time=final_time), tempfile.TemporaryDirectory() as tmp, \
+                    patch.object(restore_state, 'artifact_inventory', return_value=[prepared, final]), \
+                    patch.object(restore_state.subprocess, 'run') as run:
+                run.side_effect = [Mock(stdout=json.dumps(origin).encode()),
+                                   Mock(stdout=zipped({'state.enc': self.encrypted()}))]
+                restore_state.restore(tmp, REPO, 'main')
+                self.assertEqual(run.call_args.args[0][-1], f'repos/{REPO}/actions/artifacts/100/zip')
+                self.assertEqual((Path(tmp) / 'prepared.json').read_bytes(), FILES['prepared.json'])
+
     def test_sealed_staging_contains_only_encrypted_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);state=root/'state';state.mkdir()
