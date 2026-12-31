@@ -80,3 +80,8 @@ The reader uses a black canvas, bold system typography, rounded charcoal story c
 scrollable edition-topic pills, and a floating translucent Today/Editions/Saved bar.
 Topic pills jump to actual sections. Saved stays device-local. Publisher photos and
 Apple logos are not copied into the app; full summaries and source links remain visible.
+
+The Today tab uses a diagonal news mark; Editions uses the filled stacked-card icon
+from the supplied navigation reference. The selected tab stays highlighted during
+refreshes, bookmark changes, and edition selection, and survives a reload in the same
+browser session. Choosing a different tab changes the highlight.
