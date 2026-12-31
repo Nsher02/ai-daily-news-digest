@@ -8,7 +8,7 @@ AI API key on the phone is required. Anyone can read or copy published news edit
 
 Open the Pages URL in normal Safari. Tap **Share → Add to Home Screen**, then open the
 new AI Daily icon. Android browsers can use the install button or browser install menu.
-After opening an edition online it can be read offline. Use Refresh to check for updates.
+After opening an edition online it can be read offline. The app checks for updates on opening, returning to it, regaining connectivity, or choosing Today.
 The screen shows the edition date and warns when an older/cached edition is displayed.
 Bookmarks are local to the device, not synchronized; browser storage can be cleared.
 
@@ -91,3 +91,12 @@ equal timestamps the final snapshot takes priority over the pre-send snapshot. T
 publisher logs only public edition dates so a stale publication can be diagnosed safely.
 Refreshing Today selects the newest published edition; browsing Editions retains the
 chosen edition when it is still available.
+
+## Browsing edition dates
+
+Editions opens a horizontally scrollable row of date widgets, newest first. Swipe the
+row or use a trackpad, scrollbar, or keyboard to find a date; tap it to open that digest
+below the row. The selected date and Editions tab stay highlighted. Today returns to
+the newest edition. The old date dropdown, top Saved shortcut, update/install strip,
+and top-right refresh button have been removed. Offline and update-failure notices
+remain available when relevant. No AI calls are made when checking published data.
