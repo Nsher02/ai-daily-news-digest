@@ -67,7 +67,10 @@ def restore(directory, repo, branch, allow_legacy=False):
         return
     latest = None
     checked_runs = {}
-    for artifact in sorted(artifacts, key=lambda artifact: artifact["id"], reverse=True):
+    # Artifact IDs are not chronological; a final upload can have a smaller ID.
+    # Prefer the final snapshot when uploads share the same timestamp.
+    for artifact in sorted(artifacts, key=lambda artifact: (artifact.get("created_at", ""),
+                                                               "-final-" in artifact["name"], artifact["id"]), reverse=True):
         run_id = artifact.get("workflow_run", {}).get("id")
         if type(run_id) is not int or run_id <= 0:
             continue

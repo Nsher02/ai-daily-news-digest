@@ -113,6 +113,7 @@ def build(output, prepared=None, previous=None, demo=None):
         snapshot = json.loads(Path(demo).read_text())
         editions = [public_edition(snapshot['digest'], snapshot['date'][:10], 'Sample briefing — fictional stories', sample=True)]
     editions = sorted(editions, key=lambda item: item['date'], reverse=True)[:30]
+    print('Public reader edition dates: ' + ', '.join(item['date'] for item in editions))
     shutil.copytree(Path(__file__).parent / 'web', output)
     (output / 'data').mkdir()
     (output / 'data/editions.json').write_text(json.dumps({'version': 1, 'editions': editions}, ensure_ascii=False))

@@ -85,3 +85,9 @@ The Today tab uses a diagonal news mark; Editions uses the filled stacked-card i
 from the supplied navigation reference. The selected tab stays highlighted during
 refreshes, bookmark changes, and edition selection, and survives a reload in the same
 browser session. Choosing a different tab changes the highlight.
+
+State recovery orders trusted artifacts by GitHub upload time, not numeric IDs; for
+equal timestamps the final snapshot takes priority over the pre-send snapshot. The
+publisher logs only public edition dates so a stale publication can be diagnosed safely.
+Refreshing Today selects the newest published edition; browsing Editions retains the
+chosen edition when it is still available.
