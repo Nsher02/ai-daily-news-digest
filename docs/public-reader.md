@@ -19,9 +19,10 @@ allowlisted public edition inside its encrypted prepared state. Only SMTP-accept
 editions are eligible for publication during this transition. `Publish public reader`
 runs after successful digest workflows, or can be dispatched manually without generating
 news, calling an AI model, or sending email. Failed/skipped daily runs do not fabricate
-new editions. The first installation can show an awaiting-first-edition screen until a
-new accepted edition containing the public payload is available. Old encrypted editions
-without that payload are never parsed as public content.
+new editions. For the first installation, the exporter can extract only the explicit news sections
+from an accepted edition's existing plain-text rendering. It ignores the header, subject,
+HTML, and all delivery metadata. If no supported edition exists, the reader shows an
+awaiting-first-edition screen. New editions use the structured allowlisted public payload.
 
 The publisher restores trusted encrypted state using the existing provenance checks,
 exports only public news fields into a separate build directory, and packages only that

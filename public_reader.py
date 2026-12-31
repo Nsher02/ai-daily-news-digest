@@ -2,6 +2,7 @@
 import argparse
 from datetime import date
 import json
+import re
 from pathlib import Path
 import shutil
 from urllib.parse import urlsplit
@@ -68,6 +69,35 @@ def previous_archive(url):
     return [sanitize_edition(item) for item in payload['editions'][:30]]
 
 
+def legacy_news(private):
+    """Bootstrap only explicit news sections from the existing plain-text renderer."""
+    sections, current, story = [], None, None
+    names = {'Top stories', 'AI models & labs', 'Industry & funding', 'Policy & society', 'Research & tools'}
+    tldr = ''
+    for line in text(private.get('text_body'), 500000).splitlines():
+        if line.startswith('TL;DR: ') and current is None:
+            tldr = line[7:]
+        if line.startswith('== ') and line.endswith(' =='):
+            name = line[3:-3]
+            current = {'name': name, 'stories': []} if name in names else None
+            story = None
+            if current is not None:
+                sections.append(current)
+        elif current is not None and line.startswith('* '):
+            story = {'headline': line[2:], 'summary': '', 'links': []}
+            current['stories'].append(story)
+        elif story is not None and line.startswith('  '):
+            link = re.fullmatch(r'  (.+?): (https?://\S+)', line)
+            if link:
+                story['links'].append({'source': link[1], 'url': link[2]})
+            else:
+                story['summary'] += ('\n' if story['summary'] else '') + line.strip()
+    if not sections:
+        return None
+    return public_edition({'sections': sections, 'tldr': tldr}, private['digest_date'],
+                          'AI Daily News Digest', private.get('quality', 'unknown'))
+
+
 def build(output, prepared=None, previous=None, demo=None):
     output = Path(output)
     if output.exists():
@@ -75,9 +105,10 @@ def build(output, prepared=None, previous=None, demo=None):
     editions = previous_archive(previous)
     if prepared and Path(prepared).exists():
         private = json.loads(Path(prepared).read_text())
-        if private.get('delivery_status') == 'smtp_accepted' and private.get('public_edition'):
-            edition = sanitize_edition(private['public_edition'])
-            editions = [edition] + [item for item in editions if item['date'] != edition['date']]
+        if private.get('delivery_status') == 'smtp_accepted':
+            edition = sanitize_edition(private['public_edition']) if private.get('public_edition') else legacy_news(private)
+            if edition:
+                editions = [edition] + [item for item in editions if item['date'] != edition['date']]
     if demo:
         snapshot = json.loads(Path(demo).read_text())
         editions = [public_edition(snapshot['digest'], snapshot['date'][:10], 'Sample briefing — fictional stories', sample=True)]
