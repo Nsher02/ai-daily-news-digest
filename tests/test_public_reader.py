@@ -86,9 +86,9 @@ class PublicReaderTests(unittest.TestCase):
     def test_legacy_email_bootstrap_only_extracts_explicit_news_sections(self):
         private = {'digest_date': '2026-12-30', 'recipient': 'PRIVATE_SENTINEL',
                    'html_body': 'PRIVATE_SENTINEL', 'subject': 'PRIVATE_SENTINEL',
-                   'text_body': 'PRIVATE_SENTINEL\n\nTL;DR: Public overview\n\n== Top stories ==\n* Public headline\n  Public summary\n  Example: https://example.com/story\n'}
+                   'text_body': 'PRIVATE_SENTINEL\n\nTL;DR: Public overview\n\n== Top stories ==\n* Public headline\n  Public summary\n\nSecond paragraph.\n  Example: https://example.com/story\nPRIVATE_SENTINEL\n'}
         edition = reader.legacy_news(private)
         self.assertNotIn('PRIVATE_SENTINEL', json.dumps(edition))
-        self.assertEqual(edition['sections'][0]['stories'][0]['summary'], 'Public summary')
+        self.assertEqual(edition['sections'][0]['stories'][0]['summary'], 'Public summary\n\nSecond paragraph.')
         self.assertEqual(edition['sections'][0]['stories'][0]['links'][0]['url'], 'https://example.com/story')
         self.assertIsNone(reader.legacy_news({**private, 'text_body': 'PRIVATE_SENTINEL'}))

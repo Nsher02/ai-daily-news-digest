@@ -86,11 +86,11 @@ def legacy_news(private):
         elif current is not None and line.startswith('* '):
             story = {'headline': line[2:], 'summary': '', 'links': []}
             current['stories'].append(story)
-        elif story is not None and line.startswith('  '):
+        elif story is not None:
             link = re.fullmatch(r'  (.+?): (https?://\S+)', line)
             if link:
                 story['links'].append({'source': link[1], 'url': link[2]})
-            else:
+            elif not story['links']:
                 story['summary'] += ('\n' if story['summary'] else '') + line.strip()
     if not sections:
         return None
