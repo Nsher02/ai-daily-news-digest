@@ -31,7 +31,7 @@ function renderEditionWidgets(){
     button.append(el('span', formatDate(edition.date, {weekday:'long'}), 'widget-weekday'),
       el('span', formatDate(edition.date, {month:'short', day:'numeric'}), 'widget-date'),
       el('span', formatDate(edition.date, {year:'numeric'}), 'widget-year'),
-      el('span', edition.sample ? 'Sample edition' : 'Daily briefing', 'widget-label'));
+      el('span', edition.sample ? 'Sample Edition' : 'Daily Briefing', 'widget-label'));
     button.onclick = () => {active = edition;render();const target = [...$('edition-widgets').children].find(item => item.getAttribute('aria-pressed') === 'true');if(target)target.focus({preventScroll:true});};
     $('edition-widgets').append(button);
   }
@@ -44,12 +44,12 @@ function render(){
   renderEditionWidgets();
   notice(!navigator.onLine ? 'Offline · showing downloaded editions.' : active?.sample ? 'Sample edition · fictional stories for preview.' : active?.quality === 'raw_headlines' ? 'AI summaries are unavailable for this edition; source headlines are shown.' : '');
   if (selectedTab === 'saved') {
-    $('edition-date').textContent = 'Saved stories';
-    const group = el('section', '', 'category'), grid = el('div', '', 'grid');group.append(el('h2', 'Your saved stories'));for (const [key, story] of saved) grid.append(card(story, key, false));group.append(grid);if (!saved.size) group.append(el('p', 'Save a story to keep it here on this device.'));$('stories').append(group);return;
+    $('edition-date').textContent = 'Saved Stories';
+    const group = el('section', '', 'category'), grid = el('div', '', 'grid');group.append(el('h2', 'Your Saved Stories'));for (const [key, story] of saved) grid.append(card(story, key, false));group.append(grid);if (!saved.size) group.append(el('p', 'Save a story to keep it here on this device.'));$('stories').append(group);return;
   }
-  if (!active) {$('edition-date').textContent = selectedTab === 'editions' ? 'Editions' : 'Your daily briefing';$('stories').append(el('p', 'Your first briefing is on its way. Check back after the next weekday edition.'));return;}
+  if (!active) {$('edition-date').textContent = selectedTab === 'editions' ? 'Editions' : 'Your Daily Briefing';$('stories').append(el('p', 'Your first briefing is on its way. Check back after the next weekday edition.'));return;}
   $('edition-date').textContent = formatDate(active.date, {month:'long', day:'numeric'});
-  if (active.tldr) $('brief').append(el('h2', 'The big picture'), el('p', active.tldr));
+  if (active.tldr) $('brief').append(el('h2', 'The Big Picture'), el('p', active.tldr));
   let index = 0;for (const section of active.sections || []) {const group = el('section', '', 'category'), grid = el('div', '', 'grid');group.id = `topic-${index}`;const topic = el('a', section.name);topic.href = `#${group.id}`;$('topics').append(topic);group.append(el('h2', section.name));for (const story of section.stories || []) {const key = `${active.date}:${index++}:${story.headline}`;grid.append(card(story, key, index === 1));}group.append(grid);$('stories').append(group);}
 }
 function notice(message){$('reader-notice').textContent = message;$('reader-notice').hidden = !message;}
