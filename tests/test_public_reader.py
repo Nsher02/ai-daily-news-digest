@@ -82,6 +82,9 @@ class PublicReaderTests(unittest.TestCase):
         self.assertEqual(manifest['start_url'], './')
         self.assertEqual(manifest['scope'], './')
         self.assertEqual(manifest['display'], 'standalone')
+        worker = Path('web/sw.js').read_text()
+        assets = worker.split('const ASSETS = ', 1)[1].split(';', 1)[0]
+        self.assertIn('./data/editions.json', assets)
 
     def test_legacy_email_bootstrap_only_extracts_explicit_news_sections(self):
         private = {'digest_date': '2026-12-30', 'recipient': 'PRIVATE_SENTINEL',
