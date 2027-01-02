@@ -83,8 +83,7 @@ Apple logos are not copied into the app; full summaries and source links remain 
 
 The Today tab uses a diagonal news mark; Editions uses the filled stacked-card icon
 from the supplied navigation reference. The selected tab stays highlighted during
-refreshes, bookmark changes, and edition selection, and survives a reload in the same
-browser session. Choosing a different tab changes the highlight.
+refreshes, bookmark changes, and edition selection, and survives reloads and browser restarts. Choosing a different tab changes the highlight.
 
 State recovery orders trusted artifacts by GitHub upload time, not numeric IDs; for
 equal timestamps the final snapshot takes priority over the pre-send snapshot. The
@@ -100,3 +99,13 @@ below the row. The selected date and Editions tab stay highlighted. Today return
 the newest edition. The old date dropdown, top Saved shortcut, update/install strip,
 and top-right refresh button have been removed. Offline and update-failure notices
 remain available when relevant. No AI calls are made when checking published data.
+
+## Remembering your reading position
+
+The reader stores your tab, edition date, vertical reading position, and horizontal date-row
+position in browser local storage. Each tab/edition has its own position, including Saved.
+It saves during scrolling and when leaving the page, then restores after the content loads
+on reopening. Background updates retain the open edition and position. Tap Today to open
+the newest edition; selecting an archive date restores that date's prior position. A visible
+story anchor helps keep your place when layout changes. Browser storage is device-local;
+clearing it removes these positions. An edition must still exist in the published archive.
